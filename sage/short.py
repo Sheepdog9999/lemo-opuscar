@@ -51,10 +51,10 @@ def kick(tg, times, d=.18):
     return v
 
 class Short:
-    def __init__(s, folder, dur=None, keys=(), cap_y=1430, lang=None, cap_font=None, voice_id=VOICE_ID):
+    def __init__(s, folder, dur=None, keys=(), cap_y=1430, lang=None, cap_font=None, voice_id=VOICE_ID, stability=.5):
         s.dir = os.path.abspath(folder); s.shots = []; s.booms = []; s.whips = []; s.wipes = set()
         s.keys = set(k.lower() for k in keys); s.cap_y = cap_y; s.dur = dur; s.tl = None
-        s.lang = lang; s.cap_font = cap_font or FONT_CAP; s.voice_id = voice_id
+        s.stability = stability; s.lang = lang; s.cap_font = cap_font or FONT_CAP; s.voice_id = voice_id
         os.makedirs(os.path.join(s.dir, 'voice'), exist_ok=True)
         if os.path.exists(s.p('timeline.json')): s._load()
     def p(s, *a): return os.path.join(s.dir, *a)
@@ -66,7 +66,7 @@ class Short:
         for L in lines:
             mp3 = s.p('voice', L['id'] + '.mp3')
             if not os.path.exists(mp3):
-                req = {"text": L['text'], "model_id": "eleven_v3", "voice_settings": {"stability": .5, "similarity_boost": .75}}
+                req = {"text": L['text'], "model_id": "eleven_v3", "voice_settings": {"stability": s.stability, "similarity_boost": .75}}
                 if s.lang: req['language_code'] = s.lang
                 body = json.dumps(req).encode()
                 r = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{s.voice_id}?output_format=mp3_44100_128', data=body,
