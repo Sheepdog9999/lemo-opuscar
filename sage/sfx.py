@@ -57,9 +57,10 @@ def gallop(d=3.0, rate=2.3, dist=1.0):
     out = np.zeros(int(d * SR)); per = 1 / rate
     for g in np.arange(0, d, per):
         for o in (0, .07, .14, .26):
-            i = int((g + o + rng.uniform(-.008, .008)) * SR)
+            i = max(0, int((g + o + rng.uniform(-.008, .008)) * SR))
             hit = lp(noise(.08), 900) * np.exp(-t_(.08) / .015) + np.sin(2 * np.pi * 110 * t_(.08)) * np.exp(-t_(.08) / .02)
-            out[i:i + len(hit)] += hit[:max(0, len(out) - i)] * rng.uniform(.6, 1)
+            if i >= len(out): continue
+            out[i:i + len(hit)] += hit[:len(out) - i] * rng.uniform(.6, 1)
     return lp(out, 2500 / dist) * .5
 def chariot_rumble(d=3.0):
     t = t_(d); x = lp(np.cumsum(noise(d)), 120); x /= np.abs(x).max() + 1e-9

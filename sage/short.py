@@ -51,9 +51,10 @@ def kick(tg, times, d=.18):
     return v
 
 class Short:
-    def __init__(s, folder, dur=None, keys=(), cap_y=1430):
+    def __init__(s, folder, dur=None, keys=(), cap_y=1430, lang=None, cap_font=None, voice_id=VOICE_ID):
         s.dir = os.path.abspath(folder); s.shots = []; s.booms = []; s.whips = []; s.wipes = set()
         s.keys = set(k.lower() for k in keys); s.cap_y = cap_y; s.dur = dur; s.tl = None
+        s.lang = lang; s.cap_font = cap_font or FONT_CAP; s.voice_id = voice_id
         os.makedirs(os.path.join(s.dir, 'voice'), exist_ok=True)
         if os.path.exists(s.p('timeline.json')): s._load()
     def p(s, *a): return os.path.join(s.dir, *a)
@@ -65,8 +66,10 @@ class Short:
         for L in lines:
             mp3 = s.p('voice', L['id'] + '.mp3')
             if not os.path.exists(mp3):
-                body = json.dumps({"text": L['text'], "model_id": "eleven_v3", "voice_settings": {"stability": .5, "similarity_boost": .75}}).encode()
-                r = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}?output_format=mp3_44100_128', data=body,
+                req = {"text": L['text'], "model_id": "eleven_v3", "voice_settings": {"stability": .5, "similarity_boost": .75}}
+                if s.lang: req['language_code'] = s.lang
+                body = json.dumps(req).encode()
+                r = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{s.voice_id}?output_format=mp3_44100_128', data=body,
                                            headers={'xi-api-key': K, 'Content-Type': 'application/json'})
                 open(mp3, 'wb').write(urllib.request.urlopen(r, timeout=120).read())
             wj = mp3.replace('.mp3', '.words.json')
@@ -106,7 +109,7 @@ class Short:
     def at(s, word, n=0):
         """Time a word starts (n-th occurrence). Shots and sound cues anchor to words, not seconds."""
         if isinstance(word, (int, float)): return float(word)
-        hits = [w['s'] for L in s.tl['lines'] for w in L['words'] if w['w'].strip('",.!?:;').lower() == word.lower()]
+        hits = [w['s'] for L in s.tl['lines'] for w in L['words'] if w['w'].strip('",.!?:;।…').lower() == word.lower()]
         return hits[n]
 
     # ---------------- shots
@@ -159,7 +162,7 @@ class Short:
         img = vignette(img)
         act = [c for c in s.chunks if c['t0'] - .03 <= tg < c['t1']][-1:]
         for c in act:
-            L = text_layer(c['txt'], 118 if c['t0'] < 3.6 else 96, CREAM, INK, 9, FONT_CAP, gold_idx=c['gold'])
+            L = text_layer(c['txt'], (118 if c['t0'] < 3.6 else 96) * (.9 if s.cap_font != FONT_CAP else 1), CREAM, INK, 9, s.cap_font, gold_idx=c['gold'])
             paste_center(img, L, W / 2, s.cap_y, .82 + .18 * eback((tg - c['t0'] + .03) / .14, 2.0))
         img.paste(s.wm, (W - 150, 150), s.wm)
         return grain_add(img, fi)

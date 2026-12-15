@@ -116,3 +116,37 @@ def arrow_volley(sil, t, start, src, dst, n=12, spread=60, speed=1.0, seed=3, ar
         def at(v): return (lerp(src[0], dst[0], v) + ox, lerp(src[1], dst[1], v) + oy - arc * math.sin(math.pi * v))
         a, b = at(max(0, u - .05)), at(u)
         arrow(sil.thin(), a, b, 3)
+
+def bed_of_arrows(sil, cam, t, bx=760, by=1080, s=0.62, pillow=0.0, head_drop=1.0, breathe=True, hy=1250, seed=4):
+    """Bhishma on the bed of arrows: head to the LEFT, face up (BIBLE.md). Shafts go on the thin layer."""
+    from rig import figure
+    from poses import P
+    rng = np.random.default_rng(seed); th = sil.thin()
+    for i in range(34):
+        u = rng.random(); x = bx - 640 * s + u * 680 * s; a = rng.uniform(-.45, .45)
+        top = (x + math.sin(a) * 30, by + 18 + rng.uniform(-4, 10)); bot = (x - math.sin(a) * 140, hy + rng.uniform(-6, 12))
+        arrow(th, cam.pt(*bot), cam.pt(*top), 3.4 * cam.k(), head=False, fletch=False)
+    lean = 0 if not breathe else 1.2 * math.sin(t * 1.3)
+    pose = dict(P['lying'], head=-8 - 24 * head_drop + 18 * pillow)
+    gx, gy = cam.pt(bx, by + lean)
+    figure(sil, 'bhishma', gx, gy, s * cam.k(), 1, pose, t, wind=.25, weapon=None)
+    for i in range(26):
+        u = rng.random(); x = bx - 600 * s + u * 600 * s; a = rng.uniform(-.7, .7)
+        base = (x, by - 40 * s - rng.uniform(0, 40) * s); L = rng.uniform(80, 170) * s
+        tip = (base[0] + math.sin(a) * L, base[1] - math.cos(a) * L)
+        arrow(th, cam.pt(*tip), cam.pt(*base), 3.2 * cam.k(), head=False, fletch=True)
+    if pillow > 0:
+        hx_ = bx - 640 * s
+        for j in range(3):
+            if pillow > j / 3:
+                x = hx_ - 30 + j * 30
+                arrow(th, cam.pt(x - 20, hy - 5), cam.pt(x + 6, by - 10), 4 * cam.k(), head=False, fletch=True)
+
+def ghost(img, draw_fn, col=(214, 50, 34), alpha=.4, glow=.7):
+    """A spirit / memory figure: draw_fn(sil) draws into a fresh Sil; it is laid over img as translucent glowing colour."""
+    g = Sil(); draw_fn(g)
+    m = g.m if not g._thin else ImageChops.lighter(g.m, g._thin.m)
+    soft = m.resize((W // 4, H // 4), Image.BILINEAR).filter(ImageFilter.GaussianBlur(10)).resize((W, H), Image.BILINEAR)
+    img.paste(Image.new('RGB', (W, H), col), (0, 0), soft.point(lambda v: int(v * glow)))
+    img.paste(Image.new('RGB', (W, H), mix(col, (255, 220, 200), .3)), (0, 0), m.point(lambda v: int(v * alpha)))
+    return img

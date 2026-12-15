@@ -231,7 +231,7 @@ def font(path, size): return ImageFont.truetype(path, size)
 
 def text_layer(txt, size, fill=CREAM, stroke=INK, sw=8, path=FONT_CAP, track=0, gold_idx=(), gold=GOLD):
     """Render a line to RGBA; gold_idx = word indexes in gold."""
-    f = font(path, size); words = txt.split(' ')
+    f = font(path, int(size)); words = txt.split(' ')
     sp = f.getlength(' ')
     widths = [f.getlength(w) + track * len(w) for w in words]
     tw = int(sum(widths) + sp * (len(words) - 1)) + sw * 2 + 8
@@ -263,11 +263,11 @@ def caption_chunks(timeline, keys):
         for i, w in enumerate(ln['words']):
             cur.append(w)
             nxt = ln['words'][i + 1] if i + 1 < len(ln['words']) else None
-            punct = w['w'][-1] in ',.!?:"'
+            punct = w['w'][-1] in ',.!?:"।'
             gap = nxt is not None and nxt['s'] - w['e'] > 0.28
             if punct or gap or len(cur) >= 3 or nxt is None:
-                txt = ' '.join(x['w'].strip('",.!?:').upper() for x in cur)
-                gi = tuple(j for j, x in enumerate(cur) if x['w'].strip('",.!?:').lower() in keys)
+                txt = ' '.join(x['w'].strip('",.!?:।').upper() for x in cur)
+                gi = tuple(j for j, x in enumerate(cur) if x['w'].strip('",.!?:।').lower() in keys)
                 chunks.append(dict(t0=cur[0]['s'], t1=(nxt['s'] if nxt is not None else cur[-1]['e'] + 0.5), txt=txt, gold=gi))
                 cur = []
     for a, b in zip(chunks, chunks[1:]):  # hold until the next chunk, max 0.6 s after speech
